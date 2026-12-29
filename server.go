@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -49,6 +50,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "DENY")
+	// A site whose own name is pointed at 127.0.0.1 (DNS rebinding) shares
+	// this origin, so the Origin check below cannot see it; only its Host
+	// header gives it away. Reads are refused too: they are the patient list.
+	if !localHost(r.Host) {
+		writeError(w, http.StatusForbidden, errors.New("open this tool by its address, such as http://127.0.0.1:port, not by a site name"))
+		return
+	}
 	// A page on another site in the same browser could otherwise post to this
 	// loopback address. Every write must come from this tool's own page.
 	if r.Method != http.MethodGet {
@@ -62,6 +70,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.mux.ServeHTTP(w, r)
+}
+
+// localHost accepts an IP address (loopback, or a LAN address the clinic
+// chose with -addr) or "localhost"; any other name may be a rebound site.
+func localHost(hostport string) bool {
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		host = hostport
+	}
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	return strings.EqualFold(host, "localhost") || net.ParseIP(host) != nil
 }
 
 func (s *Server) today() (time.Time, recall.Date) {

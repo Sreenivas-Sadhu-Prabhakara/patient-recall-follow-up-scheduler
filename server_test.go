@@ -42,7 +42,7 @@ func (h *harness) do(method, path string, body any, into any) int {
 	if body != nil {
 		json.NewEncoder(&buf).Encode(body)
 	}
-	req := httptest.NewRequest(method, path, &buf)
+	req := httptest.NewRequest(method, "http://127.0.0.1:20259"+path, &buf)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -134,7 +134,7 @@ func TestLookalikeIsAConflictUntilConfirmed(t *testing.T) {
 
 func TestCrossSiteWritesAndFormPostsAreRefused(t *testing.T) {
 	h := newHarness(t)
-	req := httptest.NewRequest("POST", "/api/patient", strings.NewReader(`{"name":"X"}`))
+	req := httptest.NewRequest("POST", "http://127.0.0.1:20259/api/patient", strings.NewReader(`{"name":"X"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Origin", "https://evil.example")
 	rec := httptest.NewRecorder()
@@ -142,7 +142,7 @@ func TestCrossSiteWritesAndFormPostsAreRefused(t *testing.T) {
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("cross-site write = %d", rec.Code)
 	}
-	req = httptest.NewRequest("POST", "/api/patient", strings.NewReader(`name=X`))
+	req = httptest.NewRequest("POST", "http://127.0.0.1:20259/api/patient", strings.NewReader(`name=X`))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec = httptest.NewRecorder()
 	h.srv.ServeHTTP(rec, req)
@@ -178,7 +178,7 @@ func TestMissedCSVHasAFixedName(t *testing.T) {
 	h := newHarness(t)
 	h.seed()
 	h.now = h.now.AddDate(0, 0, 5)
-	req := httptest.NewRequest("GET", "/api/missed.csv", nil)
+	req := httptest.NewRequest("GET", "http://127.0.0.1:20259/api/missed.csv", nil)
 	rec := httptest.NewRecorder()
 	h.srv.ServeHTTP(rec, req)
 	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="missed-recalls.csv"` {
@@ -220,5 +220,52 @@ func TestFailedSaveChangesNothing(t *testing.T) {
 	os.WriteFile(dir, nil, 0o600) // the folder is now a file, so every save fails
 	if err := set("Unsaved", nil); err == nil || name() != "Good" {
 		t.Fatalf("failed save left %q", name())
+	}
+}
+
+// Review: a rebound site (evil.example resolving to 127.0.0.1) has the same
+// origin as the tool, so the Origin check let it read and write the register.
+func TestARequestByASiteNameIsRefused(t *testing.T) {
+	h := newHarness(t)
+	h.seed()
+	for _, c := range []struct {
+		method, host, origin, body string
+	}{
+		{"GET", "evil.example:20259", "", ""},
+		{"POST", "evil.example:20259", "http://evil.example:20259", `{"name":"Rebound","addAnyway":true}`},
+	} {
+		req := httptest.NewRequest(c.method, "http://"+c.host+"/api/state", strings.NewReader(c.body))
+		if c.method == "POST" {
+			req = httptest.NewRequest(c.method, "http://"+c.host+"/api/patient", strings.NewReader(c.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Origin", c.origin)
+		}
+		rec := httptest.NewRecorder()
+		h.srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), "Asha") {
+			t.Fatalf("%s from %s = %d %s", c.method, c.host, rec.Code, rec.Body.String())
+		}
+	}
+	for _, host := range []string{"127.0.0.1:20259", "localhost:20259", "[::1]:20259", "192.168.1.20:20259"} {
+		req := httptest.NewRequest("GET", "http://"+host+"/api/state", nil)
+		rec := httptest.NewRecorder()
+		h.srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET from %s = %d", host, rec.Code)
+		}
+	}
+}
+
+// Review: the print rule hid the "Today is ..." line, so a printed missed list
+// said "7 days overdue" with no day it was counted from.
+func TestPrintedListKeepsItsDate(t *testing.T) {
+	css, err := fs.ReadFile(webFiles, "web/assets/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	print := string(css[bytes.Index(css, []byte("@media print")):])
+	hidden := print[:strings.Index(print, "{ display: none")]
+	if strings.Contains(hidden, ".todayline") {
+		t.Fatalf("the print rule hides the date line: %s", hidden)
 	}
 }

@@ -59,12 +59,12 @@ Start on **Settings & data**: the clinic's name (every message says who it is fr
 
 One JSON file named by `-data`, written atomically (temporary file, then rename) with mode **0600**. An empty, cut-off or unreadable file is refused at start-up with a message; it is never opened as an empty register. A write that fails leaves memory and disk unchanged.
 
-Who can read it: **the user account that runs the tool; anyone with administrator or root access to the machine; anyone who gets a copy or backup of the file** (a cloud-sync folder, a USB stick). Nobody else, and nothing over a network.
+Who can read it: **the user account that runs the tool; anyone with administrator or root access to the machine; anyone who gets a copy or backup of the file** (a cloud-sync folder, a USB stick); and, while the tool is running, **anyone using this machine who opens its address**, because the page has no login. Nobody else, and nothing over a network.
 
 - The terminal prints the address and the file path, nothing about any patient. There is no request log.
 - The CSV has a fixed name, `missed-recalls.csv`. It holds names and phones, because a call list needs them. It leaves out the clinical reason.
 - Messages carry the clinic name, the patient's first name, the kind of visit and the date. **Never the reason.**
-- Writes from another website open in the same browser are refused (Origin check, JSON only).
+- Writes from another website open in the same browser are refused (Origin check, JSON only), and so is any request that reaches the tool by a site name instead of its address (a DNS-rebinding guard).
 - There is no sync. Two computers have two separate files.
 
 ## Scope and accuracy: what it does not do

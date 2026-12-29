@@ -69,6 +69,9 @@
   }
   // A page left open overnight must not keep yesterday: redraw on return.
   document.addEventListener("visibilitychange", function () { if (!document.hidden) reload(); });
+  // Nor must a tab that stays on screen all night: reload once when the day turns.
+  var shownDay = new Date().toDateString();
+  setInterval(function () { var d = new Date().toDateString(); if (d !== shownDay) { shownDay = d; reload(); } }, 60000);
 
   function draw() {
     byId("todayline").textContent = "Today is " + long(state.today) + " on this computer's clock." +

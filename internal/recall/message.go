@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Compose writes the reminder text. It says who the clinic is, whose visit,
@@ -44,11 +46,14 @@ func firstName(name string) string {
 	return f[0]
 }
 
+// capital upper-cases the first letter, not the first byte: a name that
+// starts with Ñ or is written in Devanagari must reach the parent intact.
 func capital(s string) string {
-	if s == "" {
+	r, size := utf8.DecodeRuneInString(s)
+	if size == 0 {
 		return s
 	}
-	return strings.ToUpper(s[:1]) + s[1:]
+	return string(unicode.ToUpper(r)) + s[size:]
 }
 
 // Link is the address that opens the clinic's own messaging app with the text

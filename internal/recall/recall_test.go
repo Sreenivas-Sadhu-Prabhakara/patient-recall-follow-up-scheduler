@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 var now = time.Date(2027, 1, 10, 9, 0, 0, 0, time.Local)
@@ -364,6 +365,21 @@ func TestMessageNeverCarriesTheReason(t *testing.T) {
 	r.Settings.ClinicName = " "
 	if _, err := Compose(r.Settings, p, c.Kind, c.DueOn, day); err == nil {
 		t.Fatal("a message from an unnamed clinic was composed")
+	}
+}
+
+// Review: capital() cut the first byte, so a child's name starting with Ñ or
+// written in Devanagari reached the parent as "���र्जुन's vaccination".
+func TestMessageKeepsANonLatinNameIntact(t *testing.T) {
+	r, _, _ := fixture(t, "2027-01-10")
+	for name, want := range map[string]string{"अर्जुन Rao": "अर्जुन's", "Ñora Cruz": "Ñora's", "ñino": "Ñino's", "émile": "Émile's"} {
+		text, err := Compose(r.Settings, Patient{Name: name, ContactName: "Asha"}, Immunization, day, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !utf8.ValidString(text) || !strings.Contains(text, want+" vaccination is due today") {
+			t.Fatalf("%q came out as: %q", name, text)
+		}
 	}
 }
 
