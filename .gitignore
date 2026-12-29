@@ -1,0 +1,5 @@
+.tmp/
+*-data.json
+/patient-recall
+/patient-recall-follow-up-scheduler
+.DS_Store

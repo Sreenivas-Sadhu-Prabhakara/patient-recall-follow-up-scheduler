@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Patient Recall &amp; Follow-up Scheduler · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Patient Recall <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero compact">
+    <p class="eyebrow">Health · solo clinics · India and the Philippines</p>
+    <h1>Patient recall and follow-up scheduler</h1>
+    <p class="lede">Tag each patient with the day they are due back and why. Each day the tool lists whose reminder is due, prepares the message for you to send from your own phone, and keeps a worklist of everyone who did not come back.</p>
+    <div class="who">
+      <span class="pill">GP and paediatric single-doctor clinics</span>
+      <span class="pill reg">RA 10173 · IT Act s.43A / DPDP Act 2023</span>
+      <span class="pill">Sends nothing itself</span>
+    </div>
+  </section>
+
+  <p class="todayline" id="todayline"></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="today" aria-pressed="true">Due today</button>
+    <button type="button" data-tab="missed" aria-pressed="false">Missed recalls</button>
+    <button type="button" data-tab="upcoming" aria-pressed="false">Coming up</button>
+    <button type="button" data-tab="patients" aria-pressed="false">Patients</button>
+    <button type="button" data-tab="add" aria-pressed="false">Add a recall</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <section class="card panel" id="panel-today">
+    <h2>Reminders due today</h2>
+    <p class="hint">Recalls due today. <strong>This tool sends nothing.</strong> "Prepare" writes the message and opens a WhatsApp, SMS or call link on this device; you press send in your own app, then come back and tick that you sent it. Only a recorded consent for that channel unlocks a link.</p>
+    <div class="counts" id="today-counts"></div>
+    <ul class="rows" id="today-rows"></ul>
+    <p class="empty" id="today-empty" hidden></p>
+  </section>
+
+  <section class="card panel" id="panel-missed" hidden>
+    <h2>Missed recalls</h2>
+    <p class="hint">Every open recall whose day has passed with no visit recorded, most overdue first. A recall is missed from the day after it was due: there is no grace period, so nobody is out of sight while you wait. A reminder sent does not take anyone off this list; only a visit, a new date or a cancellation does.</p>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/missed.csv" download="missed-recalls.csv">Download the call list (CSV)</a>
+      <button class="btn ghost" type="button" id="missed-print">Print this list</button>
+    </div>
+    <div class="counts" id="missed-counts"></div>
+    <ul class="rows" id="missed-rows"></ul>
+    <p class="empty" id="missed-empty" hidden></p>
+  </section>
+
+  <section class="card panel" id="panel-upcoming" hidden>
+    <h2>Coming up</h2>
+    <p class="hint">Open recalls due in the next <span id="horizon-text">14</span> days (set under Settings &amp; data). A reminder is offered on the day itself, under Due today; you can prepare one early from here.</p>
+    <ul class="rows" id="upcoming-rows"></ul>
+    <p class="empty" id="upcoming-empty" hidden></p>
+  </section>
+
+  <section class="card panel" id="panel-patients" hidden>
+    <h2>Patients</h2>
+    <form id="patient-form" autocomplete="off">
+      <input type="hidden" id="pf-id">
+      <div class="row2">
+        <div class="field">
+          <label for="pf-name">Patient's name</label>
+          <div class="inp"><input type="text" id="pf-name" required maxlength="120"></div>
+        </div>
+        <div class="field">
+          <label for="pf-contact">Reminder goes to <span class="hint">a parent or carer; leave empty if the patient</span></label>
+          <div class="inp"><input type="text" id="pf-contact" maxlength="120"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pf-phone">Mobile number <span class="hint" id="pf-phone-hint">10-digit mobile, or + and the country code for an overseas number</span></label>
+        <div class="inp"><input type="text" id="pf-phone" inputmode="tel" maxlength="40"></div>
+      </div>
+      <div id="pf-lookalikes"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="pf-save">Save patient</button>
+        <button class="btn ghost" type="button" id="pf-clear">Clear the form</button>
+      </div>
+    </form>
+    <p class="note">Record consent on each patient below before any reminder can be prepared. Health information is sensitive personal information under the Data Privacy Act of 2012 (RA 10173) in the Philippines; in India the IT Act, 2000 s.43A and its 2011 rules apply until the main duties of the Digital Personal Data Protection Act, 2023 start on <span id="dpdp-date"></span> (check current rules). For a child, consent comes from the parent or guardian.</p>
+    <div class="field">
+      <label for="pt-find">Find a patient</label>
+      <div class="inp"><input type="text" id="pt-find" placeholder="name or phone"></div>
+    </div>
+    <ul class="rows" id="patient-rows"></ul>
+    <p class="empty" id="patient-empty" hidden>No patients yet. Add one above.</p>
+  </section>
+
+  <section class="card panel" id="panel-add" hidden>
+    <h2>Add a recall</h2>
+    <form id="recall-form" autocomplete="off">
+      <div class="field">
+        <label for="rf-patient">Patient</label>
+        <select id="rf-patient" required></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="rf-kind">Kind of visit <span class="hint">these words go in the message</span></label>
+          <select id="rf-kind" required></select>
+        </div>
+        <div class="field">
+          <label for="rf-due">Due on</label>
+          <div class="inp"><input type="date" id="rf-due" required></div>
+        </div>
+      </div>
+      <p class="note" id="rf-imm-note" hidden>This tool holds no vaccine schedule and works out no due dates for vaccines. Type the date you have decided on. For schedule-based due dates see the Open MSME Immunization Due-Date Tracker (listed under Settings &amp; data).</p>
+      <fieldset class="helper">
+        <legend>Or work the date out</legend>
+        <div class="row3">
+          <div class="field">
+            <label for="rf-n">In</label>
+            <div class="inp"><input type="number" id="rf-n" min="1" max="3660" step="1" placeholder="3"></div>
+          </div>
+          <div class="field">
+            <label for="rf-unit">Unit</label>
+            <select id="rf-unit">
+              <option value="days">days</option>
+              <option value="weeks">weeks</option>
+              <option value="months" selected>months</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rf-from">From</label>
+            <div class="inp"><input type="date" id="rf-from"></div>
+          </div>
+        </div>
+        <div class="btnrow"><button class="btn ghost" type="button" id="rf-work">Work out the date</button></div>
+        <p class="hint" id="rf-work-out"></p>
+      </fieldset>
+      <div class="field">
+        <label for="rf-reason">Reason <span class="hint">for the clinic only; never put in a message</span></label>
+        <div class="inp"><input type="text" id="rf-reason" required maxlength="300" placeholder="what the patient is coming back for"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save recall</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings and data</h2>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="sf-name">Clinic name <span class="hint">every message says who it is from</span></label>
+          <div class="inp"><input type="text" id="sf-name" maxlength="120"></div>
+        </div>
+        <div class="field">
+          <label for="sf-phone">Clinic phone for booking <span class="hint">shown in the message</span></label>
+          <div class="inp"><input type="text" id="sf-phone" maxlength="40"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="sf-market">Country <span class="hint">sets the dialling code for local numbers</span></label>
+          <select id="sf-market">
+            <option value="IN">India (+91)</option>
+            <option value="PH">Philippines (+63)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sf-days">Coming-up list covers <span class="hint">this tool's own default is 14</span></label>
+          <div class="inp has-suf"><input type="number" id="sf-days" min="1" max="366" step="1"><span class="suf">days</span></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">Everything is in one JSON file on this machine, readable only by the account running the tool (mode 0600). Back it up by copying that file, and think about where the copy goes: it holds names, phone numbers and recall reasons. Nothing is sent anywhere; there is no account and no sync. A second computer has its own separate file.</p>
+    <pre tabindex="0" id="data-file"></pre>
+
+    <h3 class="sub">Related Open MSME tools</h3>
+    <p class="hint">Plain text to copy into your own browser; this tool makes no outbound request.</p>
+    <pre tabindex="0">Immunization Due-Date Tracker — schedule-based vaccine due dates
+  https://sreenivas-sadhu-prabhakara.github.io/immunization-due-date-tracker/
+Chronic Refill Reminder — when a dispensed supply runs out
+  https://sreenivas-sadhu-prabhakara.github.io/chronic-refill-reminder/
+Clinic Token &amp; Queue Board — the waiting room on the day
+  https://sreenivas-sadhu-prabhakara.github.io/clinic-token-queue-board/</pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your patient list stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

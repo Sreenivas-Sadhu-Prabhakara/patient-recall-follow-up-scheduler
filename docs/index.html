@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Patient Recall &amp; Follow-up Scheduler · Open MSME</title>
+<meta name="description" content="A free, offline recall list for solo GP and paediatric clinics in India and the Philippines: tag each patient with the day they are due back, get the reminder prepared as a WhatsApp or SMS link on the day, and keep a worklist of everyone who did not come back.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Patient Recall <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Health · solo clinics · India and the Philippines</p>
+    <h1>Patient recall and follow-up scheduler</h1>
+    <p class="lede">Solo clinics lose chronic and follow-up patients because nobody reminds them of the next visit, vaccination or test. This keeps the recall list, prepares each reminder on the day for you to send from your own phone, and lists everyone who did not come back.</p>
+    <div class="who">
+      <span class="pill">GP and paediatric single-doctor clinics</span>
+      <span class="pill reg">RA 10173 · IT Act s.43A / DPDP Act 2023</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Tag a recall</h3><p>A patient, a kind of visit (follow-up, check-up, test, vaccination, other), a reason for the clinic's own eyes, and the day they are due. Or "in 3 months from today", worked out to the calendar day.</p></div>
+      <div class="feat"><h3>Prepare the reminder</h3><p>On the due day the recall appears under <em>Due today</em>. One click writes the message and gives a WhatsApp, SMS or call link. You press send in your own app. Nothing is sent by the tool.</p></div>
+      <div class="feat"><h3>Missed-recall worklist</h3><p>From the day after the due date, an open recall with no visit recorded is on <em>Missed recalls</em>, most overdue first, with whether a reminder went out. Print it or download it as a call list.</p></div>
+      <div class="feat"><h3>Consent first</h3><p>No link is prepared on a channel the patient (or a child's parent) has not agreed to. Consent and withdrawals are kept as a log, with the day the notice was given.</p></div>
+    </div>
+
+    <h2>A worked example (made up)</h2>
+    <p>The names, numbers and dates here are invented to show the shape. Do not copy them.</p>
+    <pre tabindex="0"><code>Today on the clinic computer: Tue 29 Dec 2026
+
+Recall for "Ramesh" set "in 3 months from 30 Nov 2026"
+  30 Nov + 3 months = 30 Feb 2027, which does not exist
+  the tool clamps to the last day of February:  Sun 28 Feb 2027
+  (not 2 March, which is where plain date overflow would land)
+
+Recall due Tue 29 Dec 2026, WhatsApp consent recorded
+  Due today -> Prepare WhatsApp
+  Hello Ramesh, this is Sunrise Family Clinic. Your follow-up visit is due
+  today, Tue 29 Dec 2026. Please call 080 4123 4567 to book a time. If you
+  would rather not get these reminders, tell us and we will stop.
+  link  https://wa.me/919845012345?text=Hello%20Ramesh...
+  state "prepared, not ticked sent" until the desk ticks "I sent it"
+
+Recall for "Meera" (reminders to her mother) due Sun 20 Dec 2026, no consent
+  Missed recalls: 9 days overdue (20 Dec -> 29 Dec)
+  WhatsApp / SMS / call: no consent recorded -> no link at all
+  still on the list: she still needs following up</code></pre>
+    <p>The reason typed against a recall ("wound check", "MR dose 2") is never put in a message. A phone can be read by whoever holds it.</p>
+
+    <h2>The rules it works to</h2>
+    <ul>
+      <li><strong>Philippines: Data Privacy Act of 2012 (Republic Act No. 10173).</strong> Section 3 counts information about an individual's health as sensitive personal information; section 13 prohibits processing it except in listed cases, the first being the person's consent given before processing.</li>
+      <li><strong>India: Information Technology Act, 2000, section 43A</strong> and the 2011 sensitive personal data rules, which treat medical records as sensitive data, apply until the main duties of the <strong>Digital Personal Data Protection Act, 2023</strong> start under the DPDP Rules, 2025, given as 13 May 2027 (some sources say 14 May; check current rules). For a child, the DPDP Act asks for the verifiable consent of a parent.</li>
+    </ul>
+    <p>The tool records notice and consent per channel, refuses to prepare a message without it, stops on withdrawal, and erases a patient on request. It does not write your consent wording and does not make the clinic compliant with either law.</p>
+
+    <h2>How to run it</h2>
+    <ol class="steps">
+      <li>Install Go 1.25 or later.</li>
+      <li>Clone the repository and build: <code>go build -o patient-recall .</code></li>
+      <li>Run <code>./patient-recall</code> and open <code>http://127.0.0.1:8080/</code>. Choose a port or data file with <code>-addr 127.0.0.1:8137 -data ~/clinic/recalls.json</code>.</li>
+      <li>Under <em>Settings &amp; data</em>, enter the clinic's name and phone. Add a patient, record their consent, then add a recall.</li>
+    </ol>
+    <pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/patient-recall-follow-up-scheduler
+cd patient-recall-follow-up-scheduler
+go build -o patient-recall . &amp;&amp; ./patient-recall</code></pre>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It sends nothing: no SMS gateway, no WhatsApp API, no network call of any kind. "Sent" means a person ticked that they sent it.</li>
+      <li>It holds no vaccine schedule and works out no vaccine due dates. For that see the <a href="https://sreenivas-sadhu-prabhakara.github.io/immunization-due-date-tracker/">Immunization Due-Date Tracker</a>.</li>
+      <li>It does not sync between computers. Each machine has its own data file.</li>
+      <li>It knows only what is typed in. A visit nobody records leaves the patient on the missed list, and a recall nobody typed in cannot appear anywhere.</li>
+      <li>It is not a medical record and gives no clinical advice.</li>
+    </ul>
+    <p>Related Open MSME tools: <a href="https://sreenivas-sadhu-prabhakara.github.io/chronic-refill-reminder/">Chronic Refill Reminder</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/clinic-token-queue-board/">Clinic Token &amp; Queue Board</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/abha-linked-solo-clinic-emr/">ABHA-Linked Solo Clinic EMR</a>.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · free tools for small businesses · MIT licensed</span>
+    <span>No accounts. No telemetry. Your data stays on your machine.</span>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>
